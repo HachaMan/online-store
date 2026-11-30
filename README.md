@@ -8,10 +8,11 @@ concurrency, validation, and error handling.
 ## Tech stack
 
 - Java 17
-- Spring Boot 4 (Spring Web, Spring Data JPA, Bean Validation)
+- Spring Boot 4.1.1 (Spring Web, Spring Data JPA, Bean Validation)
 - Hibernate
 - H2 (in-memory database)
 - Gradle
+- springdoc-openapi 3.2.1 (OpenAPI / Swagger UI)
 
 ## Features
 
@@ -21,6 +22,7 @@ concurrency, validation, and error handling.
 - Optimistic locking (`@Version`) to prevent lost updates on concurrent stock changes
 - Centralized error handling with `@RestControllerAdvice`
 - Product status modeled as an enum
+- Interactive API documentation with Swagger UI (springdoc-openapi)
 
 ## Getting started
 
@@ -36,8 +38,15 @@ cd online-store/product-service
 ./gradlew bootRun
 ```
 
-The app starts on `http://localhost:8080` and loads sample data from
+The app starts on `http://localhost:8091` and loads sample data from
 `data.sql` into an in-memory H2 database.
+
+Once the app is running:
+
+- **Swagger UI:** http://localhost:8091/swagger-ui/index.html
+- **OpenAPI spec (JSON):** http://localhost:8091/v3/api-docs
+- **H2 console:** http://localhost:8091/h2-console
+  - **JDBC URL:** `jdbc:h2:mem:productDB`
 
 ### Run tests
 
@@ -119,13 +128,37 @@ Validation errors are returned per field:
   (records) keep entities out of the API. The service throws domain exceptions
   (`ResourceNotFoundException`) and the global handler maps them to HTTP responses.
 
+## Screenshots
+
+### Swagger UI
+![Swagger UI showing the product endpoints](docs/images/swagger-ui.png)
+
+### Optimistic locking in action (409 Conflict)
+
+A stale update to the same product is rejected instead of silently overwriting data.
+
+To reproduce it, I ran the app in debug mode with a breakpoint in `updateStock`,
+sent one request from Swagger UI and another from Postman, and resumed the second
+request's thread first. It commits first, so the first request fails with
+`409 Conflict`.
+
+**1. Request**
+
+![Swagger UI: PATCH update-stock request](docs/images/409-request.png)
+
+**2. Response: 409 Conflict**
+
+![Swagger UI: 409 Conflict response](docs/images/409-response.png)
+
+### H2 console
+![H2 console with the sample data](docs/images/h2-console.png)
+
 ## Possible next steps
 
 - [ ] Add more unit and integration tests
 - [ ] Switch H2 to PostgreSQL with Flyway migrations
-- [ ] Add API documentation (springdoc-openapi)
 
 ## Credits
 
-Based on a Spring Boot course project https://github.com/digitallab-academy/ms-course-youtube/tree/01-REST; migrated and extended by
-Javier García | https://github.com/HachaMan.
+Based on a [Spring Boot course project](https://github.com/digitallab-academy/ms-course-youtube/tree/01-REST);
+migrated and extended by [Javier García](https://github.com/HachaMan).
